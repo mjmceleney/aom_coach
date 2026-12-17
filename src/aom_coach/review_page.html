@@ -1,0 +1,412 @@
+<!--
+  Review page template. Copy this file, keep the <style> and <script> as they are, and
+  fill each block as its comment says. Text in [brackets] is a placeholder. Delete the comments when done.
+
+  Every player is shown in their in-game color: the class named in the digest lobby's "color" column (blue, red, ...,
+  gray) goes on their name tags, and on the rows, cards and filter button about them. A name tag is
+  <span class="tag [color]">[player]</span>; inside a colored row or card, <span class="who tag"> takes its color.
+  Reviewed players also get a key, used as data-p on everything about them, for the filter:
+    you   = the player the review is for
+    ally  = their first teammate     (team games)
+    ally2 = their second teammate    (3v3)
+  A 1v1 reviews only "you": delete the filter nav and the extra cards.
+-->
+<title>[Map] [2v2 / 3v3 / 1v1] Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column; each area is a section with a row per reviewed player, tagged by player color. A filter narrows the page to one player. */
+:root {
+  --bg: #f1f4f8;
+  --surface: #ffffff;
+  --ink: #111827;
+  --ink-2: #4b5563;
+  --muted: #6b7280;
+  --rule: #dfe5ec;
+  --bad: #991b1b;
+  --good: #166534;
+  --font-display: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-data: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1318; --surface: #171c23; --ink: #e2e8f0; --ink-2: #94a3b8; --muted: #64748b; --rule: #262e3a;
+    --bad: #f87171; --good: #4ade80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1318; --surface: #171c23; --ink: #e2e8f0; --ink-2: #94a3b8; --muted: #64748b; --rule: #262e3a;
+  --bad: #f87171; --good: #4ade80;
+  color-scheme: dark;
+}
+/* Player colors: the game's own (gameplay\player_colors.xml). --pc-dot is the exact game color; --pc, for text, is
+   that color darkened (light theme) or lightened (dark theme) until it reads at 4.5:1 or better on the page, the cards
+   and its own tinted card. */
+.blue { --pc: #3333ff; --pc-dot: #3333ff; }
+.red { --pc: #cc0000; --pc-dot: #ff0000; }
+.yellow { --pc: #707000; --pc-dot: #ffff19; }
+.green { --pc: #007f00; --pc-dot: #33ff33; }
+.cyan { --pc: #007986; --pc-dot: #32ebff; }
+.pink { --pc: #b500b5; --pc-dot: #ff00ff; }
+.orange { --pc: #a65b00; --pc-dot: #ff9b21; }
+.maroon { --pc: #911a43; --pc-dot: #911a43; }
+.teal { --pc: #007a51; --pc-dot: #00bf7f; }
+.salmon { --pc: #ce3500; --pc-dot: #ff9c7a; }
+.purple { --pc: #8e02fa; --pc-dot: #940cfd; }
+.gray { --pc: #6a6969; --pc-dot: #767474; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .blue { --pc: #8282ff; }
+  :root:not([data-theme="light"]) .red { --pc: #ff5252; }
+  :root:not([data-theme="light"]) .yellow { --pc: #ffff19; }
+  :root:not([data-theme="light"]) .green { --pc: #33ff33; }
+  :root:not([data-theme="light"]) .cyan { --pc: #32ebff; }
+  :root:not([data-theme="light"]) .pink { --pc: #ff1cff; }
+  :root:not([data-theme="light"]) .orange { --pc: #ff9b21; }
+  :root:not([data-theme="light"]) .maroon { --pc: #e25f8c; }
+  :root:not([data-theme="light"]) .teal { --pc: #00bf7f; }
+  :root:not([data-theme="light"]) .salmon { --pc: #ff9c7a; }
+  :root:not([data-theme="light"]) .purple { --pc: #bc67fe; }
+  :root:not([data-theme="light"]) .gray { --pc: #9a9898; }
+}
+:root[data-theme="dark"] .blue { --pc: #8282ff; }
+:root[data-theme="dark"] .red { --pc: #ff5252; }
+:root[data-theme="dark"] .yellow { --pc: #ffff19; }
+:root[data-theme="dark"] .green { --pc: #33ff33; }
+:root[data-theme="dark"] .cyan { --pc: #32ebff; }
+:root[data-theme="dark"] .pink { --pc: #ff1cff; }
+:root[data-theme="dark"] .orange { --pc: #ff9b21; }
+:root[data-theme="dark"] .maroon { --pc: #e25f8c; }
+:root[data-theme="dark"] .teal { --pc: #00bf7f; }
+:root[data-theme="dark"] .salmon { --pc: #ff9c7a; }
+:root[data-theme="dark"] .purple { --pc: #bc67fe; }
+:root[data-theme="dark"] .gray { --pc: #9a9898; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 1.95rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+h2 { font-size: 1.2rem; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1rem; font-weight: 500; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-data); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.lead { font-size: 1.08rem; color: var(--ink-2); max-width: 65ch; }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 1em; }
+section { display: flex; flex-direction: column; gap: 14px; }
+
+header { display: flex; flex-direction: column; gap: 14px; }
+.result { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.badge { font-family: var(--font-data); font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; }
+.badge.win { color: var(--good); }
+.badge.loss { color: var(--bad); }
+
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.team { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.team-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.prow { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; align-items: baseline; padding-top: 6px; border-top: 1px solid var(--rule); }
+.prow .god { color: var(--muted); font-size: 0.88rem; grid-column: 1; }
+.prow .kd { text-align: right; }
+.k-label { font-size: 0.75rem; color: var(--muted); display: block; }
+
+.tag { font-weight: 600; white-space: nowrap; color: var(--pc, var(--ink)); }
+/* Structural tags (scoreboard, row headers, tables) keep the player dot and color; inline prose tags use a soft underline. */
+.tag::before, .filter button[data-f]:not([data-f="all"])::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.35em; border-radius: 50%; background: var(--pc-dot); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent); vertical-align: 0.05em; }
+p .tag, li .tag { font-weight: 500; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--pc) 48%, transparent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+p .tag::before, li .tag::before { display: none; }
+
+.filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); padding-block: 10px; z-index: 5; border-bottom: 1px solid var(--rule); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.filter button { font: inherit; font-size: 0.92rem; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+.filter button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.filter button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.chart-box { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 12px 8px; position: relative; }
+.chart-box svg { width: 100%; height: auto; display: block; }
+.chart-box text { fill: var(--muted); font-family: var(--font-data); font-size: 11px; }
+.chart-cap { font-size: 0.88rem; color: var(--ink-2); padding: 0 4px 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 0.82rem; padding: 5px 9px; border-radius: 4px; white-space: nowrap; transform: translate(-50%, -120%); }
+
+.tscroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.story { display: flex; flex-direction: column; gap: 8px; }
+.phase { display: grid; grid-template-columns: 110px 1fr; gap: 14px; background: var(--surface); border: 1px solid var(--rule); border-left: 2px solid var(--rule); border-radius: 6px; padding: 12px 16px; }
+.phase.swing-up { border-left-color: var(--good); }
+.phase.swing-down { border-left-color: var(--bad); }
+.phase .time { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 0.88rem; color: var(--ink-2); padding-top: 2px; }
+.phase .body { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 68ch; }
+.actors-line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 0.82rem; color: var(--muted); }
+.actor-chip { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-weight: 500; }
+.actor-chip::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; border-radius: 50%; background: color-mix(in srgb, var(--pc-dot) 80%, var(--surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
+.vs-sep { color: var(--muted); font-size: 0.78rem; }
+
+.pointers { display: flex; flex-direction: column; gap: 14px; }
+.pcard { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pcard ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 10px; }
+.pcard li { max-width: 68ch; }
+.pcard li + li { border-top: 1px solid var(--rule); padding-top: 10px; }
+.pcard li::marker { font-family: var(--font-data); font-weight: 500; color: var(--muted); }
+.p-head { font-weight: 500; color: var(--ink); }
+.p-sub { display: block; color: var(--ink-2); font-size: 0.92rem; margin-top: 2px; }
+
+.row { display: grid; grid-template-columns: 170px 1fr; gap: 14px; background: var(--surface); border: 1px solid var(--rule); border-left: 2px solid var(--rule); border-radius: 6px; padding: 12px 16px; }
+.row .who { font-size: 0.95rem; white-space: normal; }
+.row .body { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 68ch; }
+.next { font-weight: 400; color: var(--ink); }
+.next::before { content: "Next time: "; font-size: 0.9em; color: var(--ink-2); font-weight: 500; margin-right: 4px; }
+.do { font-weight: 400; color: var(--ink); }
+.do::before { content: "Play: "; font-size: 0.85em; color: var(--ink-2); font-weight: 500; margin-right: 4px; }
+.evidence { color: var(--ink-2); font-size: 0.92rem; }
+.evidence::before { content: "In this game: "; font-size: 0.9em; color: var(--muted); font-weight: 500; margin-right: 4px; }
+.play { font-weight: 400; color: var(--ink); }
+.play::before { content: "Instead: "; font-size: 0.85em; color: var(--ink-2); font-weight: 500; margin-right: 4px; }
+.habit { display: inline-block; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-2); border: 1px solid var(--rule); background: var(--bg); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 0.08em; }
+details.checked { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 16px; }
+details.checked summary { cursor: pointer; font-weight: 500; color: var(--ink-2); }
+details.checked ul { margin: 10px 0 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); }
+details.checked li strong { font-weight: 500; color: var(--ink); }
+.note { color: var(--muted); font-size: 0.92rem; }
+.swap { font-weight: 600; }
+.fine { color: var(--good); font-weight: 500; }
+
+footer { font-size: 0.9rem; color: var(--ink-2); display: flex; flex-direction: column; gap: 8px; }
+footer a { color: var(--ink); }
+
+@media (max-width: 640px) {
+  h1 { font-size: 1.9rem; }
+  .board { grid-template-columns: 1fr; }
+  .row, .phase { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+<!-- 1. Title and lead: the result and the one or two things that decided it. -->
+<header>
+  <span class="eyebrow">[Ranked 2v2] · [Map] · [date] · [duration]</span>
+  <h1>[Map] [2v2] Review</h1>
+  <div class="result">
+    <span class="badge win">[Win]</span>  <!-- class "win" or "loss" -->
+    <span class="num">[player] [rating before] → [rating after]</span>  <!-- ranked games only -->
+  </div>
+  <p class="lead">[One or two sentences, naming players with tags: <span class="tag [color]">[player]</span>, <span class="tag [color]">[enemy]</span>.]</p>
+</header>
+
+<!-- Scoreboard: a card per team, a row per player with their god. Killed/lost are aomstats (ranked games); drop the
+     two kd spans and the team-head totals when the game has none. -->
+<div class="board" aria-label="Scoreboard">
+  <div class="team">
+    <div class="team-head"><h3>[player]'s team</h3><span class="eyebrow">[n] killed · [n] lost</span></div>
+    <div class="prow"><span class="tag [color]">[player]</span><span class="kd num"><span class="k-label">killed</span>[n]</span><span class="kd num"><span class="k-label">lost</span>[n]</span><span class="god">[god]</span></div>
+    <div class="prow"><span class="tag [color]">[ally]</span><span class="kd num"><span class="k-label">killed</span>[n]</span><span class="kd num"><span class="k-label">lost</span>[n]</span><span class="god">[god]</span></div>
+  </div>
+  <div class="team">
+    <div class="team-head"><h3>Opponents</h3><span class="eyebrow">[n] killed · [n] lost</span></div>
+    <div class="prow"><span class="tag [color]">[enemy]</span><span class="kd num"><span class="k-label">killed</span>[n]</span><span class="kd num"><span class="k-label">lost</span>[n]</span><span class="god">[god] · resigned [time]</span></div>
+  </div>
+</div>
+
+<!-- Filter: a button per reviewed player, data-f set to their key and class to their color. Delete the whole nav for a
+     1v1. -->
+<nav class="filter" aria-label="Show coaching for">
+  <span class="eyebrow">Show</span>
+  <button type="button" id="f-all" data-f="all" aria-pressed="true">All players</button>
+  <button type="button" class="[color]" id="f-you" data-f="you" aria-pressed="false">[player]</button>
+  <button type="button" class="[color]" id="f-ally" data-f="ally" aria-pressed="false">[ally]</button>
+</nav>
+
+<!-- 2. What to do differently next game: a stacked card per reviewed player, top 3 items each, biggest first. Format each
+     with a short bold .p-head ("When [live trigger] -> [action].") and a one-line muted .p-sub, plus
+     <span class="habit">Habit · n/m losses</span> when flag_habits backs it. -->
+<section>
+  <h2>What to do differently next game</h2>
+  <div class="pointers">
+    <div class="pcard [color]" data-p="you">
+      <span class="who tag">[player]</span>
+      <ol>
+        <li><span class="p-head">When [live trigger] → [concrete action].</span> <span class="habit">Habit · [n/m] losses</span><span class="p-sub">[One concise payoff or context line.]</span></li>
+      </ol>
+    </div>
+    <div class="pcard [color]" data-p="ally">
+      <span class="who tag">[ally]</span>
+      <ol>
+        <li><span class="p-head">When [live trigger] → [concrete action].</span><span class="p-sub">[One concise payoff or context line.]</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Key decision points: strength chart plus 3-5 turning points, each with one short sentence of what happened and
+     a bold "play" counterfactual ("The play instead: ..."). -->
+<section>
+  <h2>Key decision points</h2>
+  <div class="chart-box" id="strength-chart">
+    <p class="chart-cap">Team army strength, from units trained in the 6 minutes before each mark. Above 1 means [player]'s team was out-producing the enemy.</p>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+  <!-- The digest's army_strength.by_time, "team" values (rows with null left out). "note" is a few words shown on
+       hover, or "". Without a replay, delete this script and the chart box above. -->
+  <script type="application/json" id="strength-data">
+  [
+    {"at": "6:00", "value": 1.0, "note": "[few words]"}
+  ]
+  </script>
+
+  <!-- Class "swing-up" or "swing-down" when the strength moved toward or against the reviewed team; no class otherwise. -->
+  <div class="story">
+    <div class="phase swing-up"><span class="time">[12:30]</span><div class="body">
+      <h3>[A few words naming the decision point]</h3>
+      <div class="actors-line">
+        <span class="actor-chip [color]">[player]</span>
+        <span class="vs-sep">vs</span>
+        <span class="actor-chip [color]">[enemy]</span>
+      </div>
+      <p>[One short sentence of what happened, players named with tags.]</p>
+      <p class="play">[What the player or team should have done instead, tied to a live cue.]</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 4. Where the game was decided: expand ONLY the 3-5 areas that mattered (plus the Minor god and Army composition
+     tables). Lead every row with .do ("When [live trigger] -> [action].") and follow with .evidence ("[In this game...]").
+     Fold solid or non-applicable areas into "Checked & fine" below. -->
+<section>
+  <h2>[Focused area name]</h2>
+  <div class="row [color]" data-p="you"><span class="who tag">[player]</span><div class="body">
+    <p class="do">When [live trigger] → [concrete action].</p>
+    <p class="evidence">[Concise times and numbers from this match.]</p>
+    <!-- optional: <p class="note">[a caveat]</p> -->
+  </div></div>
+</section>
+
+<!-- Minor god selection and god techs starts with this table, a row per reviewed player and age. Wrap the best
+     god in <span class="fine"> when it was the pick. -->
+<section>
+  <h2>Minor god selection and god techs</h2>
+  <div class="tscroll">
+  <table>
+    <thead><tr><th>Player · age</th><th>Picked</th><th>Best god techs for the army trained</th><th>Next time</th></tr></thead>
+    <tbody>
+      <tr data-p="you"><td><span class="tag [color]">[player]</span> · [Classical]</td><td>[god]</td><td>[god], +[n]% from [tech]</td><td>[god techs to research]</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <!-- then action-first rows (.do + .evidence) when there is more to say -->
+</section>
+
+<!-- Army composition and counters starts with this table, a row per reviewed player's biggest fight. Mark a swap
+     worth making (best_scores_x_most_trained well above 1) with class "swap" on its last two cells; a fine choice
+     gets <span class="fine">[n]× · fine</span>. Then action-first rows (.do + .evidence). -->
+<section>
+  <h2>Army composition and counters</h2>
+  <div class="tscroll">
+  <table>
+    <thead><tr><th>Fight</th><th>Enemy units seen</th><th>Trained most</th><th>Train instead</th><th>Gain, same resources</th></tr></thead>
+    <tbody>
+      <tr data-p="you"><td><span class="tag [color]">[player]</span><br><span class="num">[time]</span> [place]</td><td>[units]</td><td>[unit]</td><td class="swap">[unit]</td><td class="swap">[n]× (+[n]% vs +[n]% per 1,000)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- 5. Checked & fine + What went well -->
+<section>
+  <h2>Checked &amp; fine</h2>
+  <details class="checked">
+    <summary>Checked &amp; fine (areas with no major change needed)</summary>
+    <ul>
+      <li>[Area or player note, including Naval play on land maps.]</li>
+    </ul>
+  </details>
+</section>
+
+<section>
+  <h2>What went well</h2>
+  <div class="row [color]" data-p="you"><span class="who tag">[player]</span><div class="body">
+    <p>[What went well.]</p>
+  </div></div>
+</section>
+
+<!-- 6. How sure we are: the sources the game had and what they cannot show. Keep the aomstats credit whenever its
+     data is on the page. -->
+<footer>
+  <h2>How sure we are</h2>
+  <p>[Sources and their limits, in plain words.]</p>
+  <p>[What came from aomstats]: data from <a href="https://aomstats.io" target="_blank" rel="noopener">aomstats.io</a>.</p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  // Filter: hide everything about the other reviewed players.
+  var buttons = document.querySelectorAll('.filter button');
+  function show(f) {
+    document.querySelectorAll('[data-p]').forEach(function (el) { el.hidden = f !== 'all' && el.dataset.p !== f; });
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === f)); });
+    try { localStorage.setItem('review-filter', f); } catch (e) {}
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.f); }); });
+  try {
+    var saved = localStorage.getItem('review-filter');
+    if (saved && document.querySelector('.filter button[data-f="' + saved + '"]')) show(saved);
+  } catch (e) {}
+
+  // Strength chart: a log scale, so 2x ahead and 2x behind sit the same distance from even.
+  var dataEl = document.getElementById('strength-data'), box = document.getElementById('strength-chart');
+  if (!dataEl || !box) return;
+  var points = JSON.parse(dataEl.textContent);
+  if (!points.length) return;
+  var W = 640, H = 224, L = 44, R = 16, T = 16, B = 32, NS = 'http://www.w3.org/2000/svg', MIN_V = 1 / 128;
+  function minutes(at) { var p = at.split(':'); return +p[0] + (+p[1] || 0) / 60; }
+  function log2v(v) { return Math.log2(Math.max(v, MIN_V)); }
+  var logs = points.map(function (p) { return log2v(p.value); });
+  var lo = Math.min(-1, Math.floor(Math.min.apply(null, logs))), hi = Math.max(1, Math.ceil(Math.max.apply(null, logs)));
+  var t0 = minutes(points[0].at), t1 = minutes(points[points.length - 1].at);
+  function x(p) { return t1 === t0 ? L : L + (minutes(p.at) - t0) / (t1 - t0) * (W - L - R); }
+  function y(v) { return T + (hi - log2v(v)) / (hi - lo) * (H - T - B); }
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+  var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+    'aria-label': 'Team army strength: ' + points.map(function (p) { return p.at + ' ' + p.value + '×'; }).join(', ') }, box);
+  box.insertBefore(svg, document.getElementById('tip'));
+  el('rect', { x: L, y: y(1), width: W - L - R, height: H - B - y(1), fill: 'var(--bad)', opacity: 0.07 }, svg);
+  for (var k = lo; k <= hi; k++) {
+    var gy = y(Math.pow(2, k));
+    el('line', { x1: L, x2: W - R, y1: gy, y2: gy, stroke: k === 0 ? 'var(--muted)' : 'var(--rule)', 'stroke-width': 1,
+      'stroke-dasharray': k === 0 ? '4 4' : 'none' }, svg);
+    var label = k === 0 ? 'even' : k > 0 ? Math.pow(2, k) + '×' : '1/' + Math.pow(2, -k) + '×';
+    el('text', { x: L - 6, y: gy + 4, 'text-anchor': 'end' }, svg).textContent = label;
+  }
+  points.forEach(function (p, i) {
+    var anchor = i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle';
+    el('text', { x: x(p), y: H - 10, 'text-anchor': anchor }, svg).textContent = p.at;
+  });
+  el('polyline', { fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+    points: points.map(function (p) { return x(p) + ',' + y(p.value); }).join(' ') }, svg);
+  var tip = document.getElementById('tip');
+  points.forEach(function (p) {
+    el('circle', { cx: x(p), cy: y(p.value), r: 4.5, fill: 'var(--ink-2)', stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+    var hit = el('circle', { cx: x(p), cy: y(p.value), r: 14, fill: 'transparent' }, svg);
+    function on() {
+      var r = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), s = r.width / W;
+      tip.textContent = p.at + ' · ' + p.value + '×' + (p.note ? ' · ' + p.note : '');
+      tip.style.left = Math.min(Math.max(r.left - b.left + x(p) * s, 80), b.width - 80) + 'px';
+      tip.style.top = (r.top - b.top + y(p.value) * s) + 'px';
+      tip.hidden = false;
+    }
+    hit.addEventListener('mouseenter', on);
+    hit.addEventListener('touchstart', on, { passive: true });
+    hit.addEventListener('mouseleave', function () { tip.hidden = true; });
+  });
+})();
+</script>

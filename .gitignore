@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Local replay archive (large binary files)
+data/
+
+# Personal instructions for Agent (see user_instructions/README.md)
+user_instructions/*
+!user_instructions/README.md
+
+# Personal replay regression tests (depend on local replays/matches)
+tests/local/
+
+# Cache files generated when pytest runs against tests/fixtures/replays
+tests/fixtures/*
+!tests/fixtures/replays/

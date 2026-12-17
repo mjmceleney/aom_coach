@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "aom-coach": {
+      "command": ".venv/Scripts/aom-coach-mcp.exe",
+      "args": []
+    }
+  }
+}
